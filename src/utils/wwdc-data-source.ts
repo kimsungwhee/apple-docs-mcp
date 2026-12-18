@@ -19,8 +19,22 @@ const WWDC_DATA_DIR = getWWDCDataDirectory();
 /**
  * Read file from bundled data directory
  */
+/**
+ * Resolve a relative bundled-data path, ensuring it stays inside the data
+ * directory. Exported as a pure function so the containment guard can be
+ * unit-tested without touching the file system or directory mocks.
+ */
+export function resolveBundledPath(root: string, filePath: string): string {
+  const absRoot = path.resolve(root);
+  const fullPath = path.resolve(absRoot, filePath);
+  if (fullPath !== absRoot && !fullPath.startsWith(absRoot + path.sep)) {
+    throw new Error('Invalid WWDC data path');
+  }
+  return fullPath;
+}
+
 async function readBundledFile(filePath: string): Promise<string> {
-  const fullPath = path.join(WWDC_DATA_DIR, filePath);
+  const fullPath = resolveBundledPath(WWDC_DATA_DIR, filePath);
 
   try {
     const content = await fs.readFile(fullPath, 'utf-8');
