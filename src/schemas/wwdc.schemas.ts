@@ -9,11 +9,24 @@ import { z } from 'zod';
 const wwdcYear = z.string().regex(/^\d{4}$/, 'Invalid year');
 const wwdcId = z.string().regex(/^[A-Za-z0-9_-]+$/, 'Invalid identifier');
 
+// Filter fields historically used "" / "all" as "no filter" sentinels (see
+// the `year && year !== 'all'` checks in wwdc-handlers.ts). Normalize those
+// sentinels to undefined before validating, so the regex still blocks
+// traversal values without breaking "list everything" behavior.
+const wwdcYearFilter = z.preprocess(
+  (v) => (v === '' || v === 'all' ? undefined : v),
+  z.string().regex(/^\d{4}$/, 'Invalid year').optional(),
+);
+const wwdcIdFilter = z.preprocess(
+  (v) => (v === '' ? undefined : v),
+  z.string().regex(/^[A-Za-z0-9_-]+$/, 'Invalid identifier').optional(),
+);
+
 /**
  * Schema for list_wwdc_videos
  */
 export const listWWDCVideosSchema = z.object({
-  year: wwdcYear.optional().describe('Filter by WWDC year'),
+  year: wwdcYearFilter.describe('Filter by WWDC year'),
   topic: z.string().optional().describe('Filter by topic keyword'),
   hasCode: z.boolean().optional().describe('Filter by code availability'),
   limit: z.number().min(1).max(200).default(50).describe('Maximum number of videos'),
@@ -25,7 +38,7 @@ export const listWWDCVideosSchema = z.object({
 export const searchWWDCContentSchema = z.object({
   query: z.string().min(1).describe('Search query'),
   searchIn: z.enum(['transcript', 'code', 'both']).default('both').describe('Where to search'),
-  year: wwdcYear.optional().describe('Filter by WWDC year'),
+  year: wwdcYearFilter.describe('Filter by WWDC year'),
   language: z.string().optional().describe('Filter code by language'),
   limit: z.number().min(1).max(100).default(20).describe('Maximum number of results'),
 });
@@ -46,7 +59,7 @@ export const getWWDCVideoSchema = z.object({
 export const getWWDCCodeExamplesSchema = z.object({
   framework: z.string().optional().describe('Filter by framework'),
   topic: z.string().optional().describe('Filter by topic'),
-  year: wwdcYear.optional().describe('Filter by WWDC year'),
+  year: wwdcYearFilter.describe('Filter by WWDC year'),
   language: z.string().optional().describe('Filter by programming language'),
   limit: z.number().min(1).max(100).default(30).describe('Maximum number of examples'),
 });
@@ -55,9 +68,9 @@ export const getWWDCCodeExamplesSchema = z.object({
  * Schema for browse_wwdc_topics
  */
 export const browseWWDCTopicsSchema = z.object({
-  topicId: wwdcId.optional().describe('Specific topic ID to browse'),
+  topicId: wwdcIdFilter.describe('Specific topic ID to browse'),
   includeVideos: z.boolean().default(true).describe('Include video list'),
-  year: wwdcYear.optional().describe('Filter videos by year'),
+  year: wwdcYearFilter.describe('Filter videos by year'),
   limit: z.number().min(1).max(100).default(20).describe('Maximum number of videos per topic'),
 });
 
